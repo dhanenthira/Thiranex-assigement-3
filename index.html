@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Task Manager</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen" class="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <span class="logo-icon">✦</span>
+      <span class="logo-text">TaskFlow</span>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Login</button>
+      <button class="auth-tab" id="tab-register" onclick="switchTab('register')">Register</button>
+    </div>
+
+    <!-- Login Form -->
+    <div id="form-login" class="auth-form">
+      <div class="field-group">
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="you@email.com"/>
+      </div>
+      <div class="field-group">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="••••••••"/>
+      </div>
+      <div class="auth-error" id="login-error"></div>
+      <button class="btn-primary full" onclick="doLogin()">Login</button>
+      <p class="auth-hint">Demo: use any email + password (6+ chars)</p>
+    </div>
+
+    <!-- Register Form -->
+    <div id="form-register" class="auth-form hidden">
+      <div class="field-group">
+        <label>Name</label>
+        <input type="text" id="reg-name" placeholder="Your name"/>
+      </div>
+      <div class="field-group">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="you@email.com"/>
+      </div>
+      <div class="field-group">
+        <label>Password</label>
+        <input type="password" id="reg-password" placeholder="Min 6 characters"/>
+      </div>
+      <div class="auth-error" id="reg-error"></div>
+      <button class="btn-primary full" onclick="doRegister()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" class="app hidden">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="auth-logo">
+        <span class="logo-icon">✦</span>
+        <span class="logo-text">TaskFlow</span>
+      </div>
+      <button class="icon-btn" id="close-sidebar" onclick="toggleSidebar()" title="Close">✕</button>
+    </div>
+
+    <div class="user-info">
+      <div class="user-avatar" id="user-avatar">U</div>
+      <div>
+        <div class="user-name" id="user-name">User</div>
+        <div class="user-email" id="user-email">user@email.com</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">Categories</div>
+      <button class="nav-item active" data-cat="all" onclick="setCat('all')">
+        <span>📋</span> All Tasks
+      </button>
+      <button class="nav-item" data-cat="Work" onclick="setCat('Work')">
+        <span>💼</span> Work
+      </button>
+      <button class="nav-item" data-cat="Study" onclick="setCat('Study')">
+        <span>📚</span> Study
+      </button>
+      <button class="nav-item" data-cat="Personal" onclick="setCat('Personal')">
+        <span>🏠</span> Personal
+      </button>
+      <button class="nav-item" data-cat="Health" onclick="setCat('Health')">
+        <span>💪</span> Health
+      </button>
+
+      <div class="nav-label" style="margin-top:20px">Views</div>
+      <button class="nav-item" onclick="showCalendar()">
+        <span>📅</span> Calendar View
+      </button>
+      <button class="nav-item" onclick="exportTasks()">
+        <span>📤</span> Export Tasks
+      </button>
+    </nav>
+
+    <button class="logout-btn" onclick="doLogout()">⬅ Logout</button>
+  </aside>
+
+  <!-- Main content -->
+  <div class="main" id="main-content">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn" onclick="toggleSidebar()" title="Menu">☰</button>
+        <h1 class="page-title" id="page-title">All Tasks</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" id="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+        <button class="btn-primary" onclick="openAddModal()">+ Add Task</button>
+      </div>
+    </header>
+
+    <!-- Stats bar -->
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-val" id="st-total">0</div>
+        <div class="stat-key">Total</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val accent" id="st-active">0</div>
+        <div class="stat-key">Active</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val green" id="st-done">0</div>
+        <div class="stat-key">Done</div>
+      </div>
+      <div class="stat-card progress-card">
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+        <div class="stat-key" id="progress-pct">0% complete</div>
+      </div>
+    </div>
+
+    <!-- Search & Filters -->
+    <div class="toolbar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Search tasks..." oninput="render()"/>
+      </div>
+      <div class="filter-group">
+        <button class="fb active" data-f="all" onclick="setFilter('all')">All</button>
+        <button class="fb" data-f="active" onclick="setFilter('active')">Active</button>
+        <button class="fb" data-f="completed" onclick="setFilter('completed')">Completed</button>
+      </div>
+      <select id="sort-select" onchange="render()">
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="priority">By priority</option>
+        <option value="duedate">By due date</option>
+      </select>
+    </div>
+
+    <!-- Task List -->
+    <div id="task-list"></div>
+
+    <!-- Footer -->
+    <div class="list-footer">
+      <span id="footer-count">0 tasks</span>
+      <button class="text-btn danger" onclick="clearCompleted()">Clear completed</button>
+    </div>
+  </div>
+</div>
+
+<!-- CALENDAR VIEW -->
+<div id="cal-screen" class="cal-screen hidden">
+  <div class="cal-header">
+    <button class="icon-btn" onclick="closeCalendar()">← Back</button>
+    <h2 id="cal-month-title">June 2026</h2>
+    <div>
+      <button class="icon-btn" onclick="calPrev()">‹</button>
+      <button class="icon-btn" onclick="calNext()">›</button>
+    </div>
+  </div>
+  <div class="cal-grid" id="cal-grid"></div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div id="modal-overlay" class="modal-overlay hidden" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 id="modal-title">Add Task</h3>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+
+    <input type="hidden" id="edit-id"/>
+
+    <div class="field-group">
+      <label>Task name *</label>
+      <input type="text" id="task-name" placeholder="What needs to be done?"/>
+    </div>
+
+    <div class="modal-row">
+      <div class="field-group">
+        <label>Category</label>
+        <select id="task-cat">
+          <option value="Work">💼 Work</option>
+          <option value="Study">📚 Study</option>
+          <option value="Personal">🏠 Personal</option>
+          <option value="Health">💪 Health</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Priority</label>
+        <select id="task-priority">
+          <option value="high">🔴 High</option>
+          <option value="medium" selected>🟡 Medium</option>
+          <option value="low">🟢 Low</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label>Due Date</label>
+      <input type="date" id="task-due"/>
+    </div>
+
+    <div class="field-group">
+      <label>Notes</label>
+      <textarea id="task-notes" rows="2" placeholder="Optional notes..."></textarea>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveTask()">Save Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXPORT MODAL -->
+<div id="export-overlay" class="modal-overlay hidden" onclick="closeExport(event)">
+  <div class="modal" onclick="event.stopPropagation()" style="max-width:360px">
+    <div class="modal-header">
+      <h3>Export Tasks</h3>
+      <button class="icon-btn" onclick="closeExport()">✕</button>
+    </div>
+    <p style="font-size:.88rem;color:var(--muted);margin-bottom:16px">Choose export format</p>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn-primary full" onclick="doExportCSV()">📊 Export as CSV</button>
+      <button class="btn-primary full" style="background:var(--danger)" onclick="doExportJSON()">📄 Export as JSON</button>
+    </div>
+    <div style="margin-top:16px">
+      <button class="btn-ghost full" onclick="closeExport()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast hidden"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
